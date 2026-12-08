@@ -19,7 +19,11 @@
     const REVEAL_DELAY_MS = 500
     const GAME_OVER_DELAY_MS = 800
     const GAME_OVER_SECONDS = 5
-    const BLANK_IMAGE = './image/blank.jpg'
+    const BLANK_IMAGE = './image/blank.png'
+
+    // Player vs player timing
+    const READY_STEP_MS = 700   // each step of the 3-2-1 before reels move
+    const PVP_RESULT_MS = 1200  // how long a result stays up before the next round
 
     // Player vs player reels
     const REEL_ITEM_W = 96
@@ -39,6 +43,7 @@
     const qs = (selector, root = document) => root.querySelector(selector)
 
     const el = {
+        scoreboard: qs('.scoreboard'),
         intro: qs('.intro'),
         startButton: qs('.start-btn'),
         modeButtons: document.querySelectorAll('.mode-btn'),
@@ -206,14 +211,26 @@
         requestAnimationFrame(animateReels)
     }
 
+    // Ready countdown (3, 2, 1), then the reels start moving.
     const startPvpRound = () => {
-        setStatus('Stop the reels!')
         reels.forEach(reel => {
-            reel.spinning = true
+            reel.spinning = false
             reel.choice = null
             reel.lane.classList.remove('locked')
-            reel.stopButton.disabled = false
+            reel.stopButton.disabled = true
         })
+
+        ;[3, 2, 1].forEach((count, step) => {
+            later(() => setStatus(`Ready... ${count}`), step * READY_STEP_MS)
+        })
+
+        later(() => {
+            setStatus('Stop the reels!')
+            reels.forEach(reel => {
+                reel.spinning = true
+                reel.stopButton.disabled = false
+            })
+        }, 3 * READY_STEP_MS)
     }
 
     // Lock a reel on the move closest to the marker.
@@ -252,7 +269,7 @@
         if (isOver()) {
             endMatch()
         } else {
-            later(startPvpRound, ROUND_DELAY_MS)
+            later(startPvpRound, PVP_RESULT_MS)
         }
     }
 
@@ -308,6 +325,7 @@
         hide(el.gameOver)
         hide(el.match)
         hide(el.pvp)
+        el.scoreboard.classList.add('hidden')
         show(el.intro)
     }
 
@@ -343,6 +361,7 @@
         el.leftLabel.textContent = names.left
         el.rightLabel.textContent = names.right
 
+        el.scoreboard.classList.remove('hidden')
         hide(el.intro)
         if (state.mode === 'pvp') {
             show(el.pvp)

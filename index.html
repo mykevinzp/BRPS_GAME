@@ -13,7 +13,7 @@
     <main class="phone">
         <div class="notch" aria-hidden="true"></div>
 
-        <header class="scoreboard">
+        <header class="scoreboard hidden" aria-live="polite">
             <div class="side">
                 <span class="label score-left">You</span>
                 <span id="pscore-change" class="points">0</span>
@@ -42,6 +42,17 @@
                     <button class="mode-btn" data-mode="pvp" aria-pressed="false">Player vs Player</button>
                 </div>
 
+                <details class="howto">
+                    <summary>How to play</summary>
+                    <ul>
+                        <li>Bomb beats Rock and Paper. Scissors beats Bomb and Paper.</li>
+                        <li>Rock beats Scissors. Paper beats Rock.</li>
+                        <li>Player vs Computer: tap a move, or press B, R, P or S.</li>
+                        <li>Player vs Player: Player 1 presses Space and Player 2 presses Enter to stop their reel. On touch screens, tap the Player 1 or Player 2 button.</li>
+                        <li>First to 3 round wins takes the match.</li>
+                    </ul>
+                </details>
+
                 <button class="primary start-btn">Let's play</button>
             </section>
 
@@ -51,14 +62,14 @@
                     <div class="hand">
                         <span class="hand-label">You</span>
                         <div class="hand-frame">
-                            <img class="player-hand" src="./image/blank.jpg" alt="Your choice">
+                            <img class="player-hand" src="./image/blank.png" alt="Your choice">
                         </div>
                     </div>
                     <span class="vs">VS</span>
                     <div class="hand">
                         <span class="hand-label">Computer</span>
                         <div class="hand-frame">
-                            <img class="computer-hand" src="./image/blank.jpg" alt="Computer's choice">
+                            <img class="computer-hand" src="./image/blank.png" alt="Computer's choice">
                         </div>
                     </div>
                 </div>
