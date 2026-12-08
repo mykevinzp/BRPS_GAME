@@ -1,168 +1,392 @@
-const game = () => {
-    let pScore = 0
-    let cScore = 0
+(() => {
+    'use strict'
 
+    const CHOICES = ['bomb', 'rock', 'paper', 'scissors']
 
-    //start the game
-    const startGame = () => {
-        const playBtn = document.querySelector('.intro button')
-        const introScreen = document.querySelector('.intro')
-        const match = document.querySelector('.match')
-
-        playBtn.addEventListener('click', () => {
-            introScreen.classList.add('fadeOut')
-            match.classList.add('fadeIn')
-        })
+    // Each key beats the choices listed in its array.
+    const BEATS = {
+        bomb: ['rock', 'paper'],
+        rock: ['scissors'],
+        paper: ['rock'],
+        scissors: ['bomb', 'paper'],
     }
 
+    // Player vs computer shortcuts (B, R, P, S).
+    const CHOICE_KEYS = { b: 'bomb', r: 'rock', p: 'paper', s: 'scissors' }
 
+    const WINNING_SCORE = 3
+    const ROUND_DELAY_MS = 2000
+    const REVEAL_DELAY_MS = 500
+    const GAME_OVER_DELAY_MS = 800
+    const GAME_OVER_SECONDS = 5
+    const BLANK_IMAGE = './image/blank.jpg'
 
-    //play match
-    const playMatch = () => {
-        const options = document.querySelectorAll('.options button')
-        const playerHand = document.querySelector('.player-hand')
-        const computerHand = document.querySelector('.computer-hand')
-        const hands = document.querySelectorAll('.objects img')
+    // Player vs player reels
+    const REEL_ITEM_W = 96
+    const REEL_LOOP_W = CHOICES.length * REEL_ITEM_W
+    const REEL_SPEED = 1400 // pixels per second
 
-        hands.forEach(hand => {
-            hand.addEventListener('animationend', function () {
-                this.style.animation = '';
-            })
-        })
-
-        //computer options will be randomly generated
-        const computerOptions = ['bomb', 'rock', 'paper', 'scissors'];
-        options.forEach(option => {
-            option.addEventListener('click', function () {
-                //computer choice
-                const computerNumber = Math.floor(Math.random() * 4);
-                const computerChoice = computerOptions[computerNumber];
-
-                setTimeout(() => {
-                    //here we call compareOjects
-                    compareObjects(this.textContent, computerChoice);
-                    // update images
-                    playerHand.src = `./image/${this.textContent}.png`
-                    computerHand.src = `./image/${computerChoice}.png`
-                }, 2000)
-
-                //animation
-                playerHand.style.animation = "shakePlayer 2s ease"
-                computerHand.style.animation = "shakePlayer 2s ease"
-            })
-        })
+    const NAMES = {
+        pvc: { left: 'You', leftVerb: 'win', right: 'Computer' },
+        pvp: { left: 'Player 1', leftVerb: 'wins', right: 'Player 2' },
     }
 
-    const updateScore = () => {
-        const playerScore = document.getElementById('pscore-change');
-        const computerScore = document.getElementById('cscore-change');
-        playerScore.textContent = pScore;
-        computerScore.textContent = cScore;
-
-
+    const RESULT_TEXT = {
+        pvc: { win: 'You win the round', lose: 'Computer wins the round', draw: "It's a draw" },
+        pvp: { win: 'Player 1 wins the round', lose: 'Player 2 wins the round', draw: "It's a draw" },
     }
 
-    //game over
-    const endGame = () => {
-        const matchEnd = document.querySelector('.match')
-        const endScreen = document.querySelector('.game-over')
-        if (pScore === 3 || cScore === 3) {
-            matchEnd.classList.add('fadeOut')
-            setTimeout(() => {
-                endScreen.classList.add('fadeIn')
-                location.reload()
-            }, 3000);
+    const qs = (selector, root = document) => root.querySelector(selector)
 
-        }
+    const el = {
+        intro: qs('.intro'),
+        startButton: qs('.start-btn'),
+        modeButtons: document.querySelectorAll('.mode-btn'),
+        match: qs('.match'),
+        winner: qs('.winner'),
+        options: document.querySelectorAll('.options button'),
+        playerHand: qs('.player-hand'),
+        computerHand: qs('.computer-hand'),
+        pvp: qs('.pvp'),
+        pvpStatus: qs('.pvp-status'),
+        stops: document.querySelectorAll('.stop'),
+        playerScore: document.getElementById('pscore-change'),
+        computerScore: document.getElementById('cscore-change'),
+        leftLabel: qs('.score-left'),
+        rightLabel: qs('.score-right'),
+        gameOver: qs('.game-over'),
+        finalScore: qs('.final-score'),
+        countdown: qs('.countdown-count'),
+        playAgain: qs('.play-again'),
     }
 
+    // "player" is the left side (You / Player 1), "computer" the right side.
+    const state = { mode: 'pvc', player: 0, computer: 0, busy: false }
 
-    const compareObjects = (playerChoice, computerChoice) => {
-        //update text display
-        const winner = document.querySelector('.winner')
-        //checking for a draw
-        if (playerChoice === computerChoice) {
-            winner.textContent = 'it is a DRAW'
-            return;
-        }
-        //check for bomb
-        if (playerChoice === 'bomb') {
-            if (computerChoice === 'scissors') {
-                winner.textContent = 'player lose'
-                cScore++;
-                updateScore();
-                endGame()
-                return;
+    const reels = []
+    const timers = new Set()
+    let countdownTimer = null
+
+    const show = node => {
+        node.classList.remove('fadeOut')
+        node.classList.add('fadeIn')
+    }
+
+    const hide = node => {
+        node.classList.remove('fadeIn')
+        node.classList.add('fadeOut')
+    }
+
+    const isVisible = node => node.classList.contains('fadeIn')
+
+    const activeMatchScreen = () => (state.mode === 'pvp' ? el.pvp : el.match)
+
+    const later = (fn, ms) => {
+        const id = setTimeout(() => {
+            timers.delete(id)
+            fn()
+        }, ms)
+        timers.add(id)
+        return id
+    }
+
+    const clearTimers = () => {
+        timers.forEach(id => clearTimeout(id))
+        timers.clear()
+        clearInterval(countdownTimer)
+        countdownTimer = null
+    }
+
+    const renderScore = () => {
+        el.playerScore.textContent = state.player
+        el.computerScore.textContent = state.computer
+    }
+
+    const setStatus = text => {
+        el.winner.textContent = text
+        el.pvpStatus.textContent = text
+    }
+
+    const setOptionsEnabled = enabled => {
+        el.options.forEach(button => { button.disabled = !enabled })
+    }
+
+    const isOver = () => state.player >= WINNING_SCORE || state.computer >= WINNING_SCORE
+
+    const getResult = (leftChoice, rightChoice) => {
+        if (leftChoice === rightChoice) return 'draw'
+        return BEATS[leftChoice].includes(rightChoice) ? 'win' : 'lose'
+    }
+
+    // ---------- Player vs computer ----------
+
+    const playRound = playerChoice => {
+        // Ignore clicks and key presses while a round is still running.
+        if (state.busy) return
+        state.busy = true
+        setOptionsEnabled(false)
+
+        const computerChoice = CHOICES[Math.floor(Math.random() * CHOICES.length)]
+
+        el.playerHand.classList.add('shake')
+        el.computerHand.classList.add('shake')
+
+        later(() => {
+            const result = getResult(playerChoice, computerChoice)
+
+            if (result === 'win') state.player++
+            if (result === 'lose') state.computer++
+
+            setStatus(RESULT_TEXT.pvc[result])
+            el.playerHand.src = `./image/${playerChoice}.png`
+            el.computerHand.src = `./image/${computerChoice}.png`
+            el.playerHand.classList.remove('shake')
+            el.computerHand.classList.remove('shake')
+            renderScore()
+
+            if (isOver()) {
+                endMatch()
             } else {
-                winner.textContent = 'player win'
-                pScore++;
-                updateScore();
-                endGame()
-                return;
+                state.busy = false
+                setOptionsEnabled(true)
             }
-        }
-        //check for rock
-        if (playerChoice === 'rock') {
-            if (computerChoice === 'scissors') {
-                winner.textContent = 'player win'
-                pScore++;
-                updateScore();
-                endGame()
-                return;
-            }
-            else {
-                winner.textContent = 'player lose'
-                cScore++;
-                updateScore();
-                endGame()
-                return;
-            }
-        }
-        //check for paper
-        if (playerChoice === 'paper') {
-            if (computerChoice === 'rock') {
-                winner.textContent = 'player win'
-                pScore++;
-                updateScore();
-                endGame()
-                return;
-            }
-            else {
-                winner.textContent = 'computer win'
-                cScore++;
-                updateScore();
-                endGame()
-                return;
-            }
-        }
-
-        //check for scissors
-        if (playerChoice === 'scissors') {
-            if (computerChoice === 'bomb' || computerChoice === 'paper') {
-                winner.textContent = 'player win'
-                pScore++;
-                updateScore();
-                endGame()
-                return;
-            }
-            else {
-                winner.textContent = 'computer win'
-                cScore++;
-                updateScore();
-                endGame()
-                return;
-            }
-        }
-
-
+        }, ROUND_DELAY_MS)
     }
 
+    // ---------- Player vs player ----------
 
+    const placeReel = reel => {
+        reel.track.style.transform = `translateX(${reel.x}px)`
+    }
 
-    //call all the inner function
-    startGame()
-    playMatch()
+    const setupReels = () => {
+        document.querySelectorAll('.reel').forEach(lane => {
+            const track = qs('.reel-track', lane)
 
-}
-//start the game function
-game()
+            // Three copies of the four moves, so the loop always fills the window.
+            for (let copy = 0; copy < 3; copy++) {
+                CHOICES.forEach(choice => {
+                    const item = document.createElement('div')
+                    item.className = 'reel-item'
+                    const img = document.createElement('img')
+                    img.src = `./image/${choice}.png`
+                    img.alt = ''
+                    item.appendChild(img)
+                    track.appendChild(item)
+                })
+            }
+
+            const reel = {
+                lane,
+                track,
+                windowEl: qs('.reel-window', lane),
+                stopButton: document.querySelector(`.stop[data-player="${lane.dataset.player}"]`),
+                x: -Math.random() * REEL_LOOP_W,
+                spinning: false,
+                choice: null,
+            }
+            placeReel(reel)
+            reels.push(reel)
+        })
+    }
+
+    let lastFrame = performance.now()
+
+    const animateReels = now => {
+        const dt = Math.min(now - lastFrame, 64) / 1000
+        lastFrame = now
+
+        reels.forEach(reel => {
+            if (!reel.spinning) return
+            reel.x -= REEL_SPEED * dt
+            if (reel.x <= -REEL_LOOP_W) reel.x += REEL_LOOP_W
+            placeReel(reel)
+        })
+
+        requestAnimationFrame(animateReels)
+    }
+
+    const startPvpRound = () => {
+        setStatus('Stop the reels!')
+        reels.forEach(reel => {
+            reel.spinning = true
+            reel.choice = null
+            reel.lane.classList.remove('locked')
+            reel.stopButton.disabled = false
+        })
+    }
+
+    // Lock a reel on the move closest to the marker.
+    const stopReel = reel => {
+        if (!reel.spinning) return
+
+        const centre = reel.windowEl.clientWidth / 2
+        const index = Math.round((centre - reel.x) / REEL_ITEM_W - 0.5)
+        reel.choice = CHOICES[((index % CHOICES.length) + CHOICES.length) % CHOICES.length]
+
+        // Snap the chosen move exactly under the marker.
+        reel.x = centre - (index + 0.5) * REEL_ITEM_W
+        placeReel(reel)
+
+        reel.spinning = false
+        reel.lane.classList.add('locked')
+        reel.stopButton.disabled = true
+
+        if (reels.every(r => !r.spinning)) {
+            later(revealPvpRound, REVEAL_DELAY_MS)
+        } else {
+            setStatus('Waiting for the other player...')
+        }
+    }
+
+    const revealPvpRound = () => {
+        const [first, second] = reels
+        const result = getResult(first.choice, second.choice)
+
+        if (result === 'win') state.player++
+        if (result === 'lose') state.computer++
+
+        setStatus(RESULT_TEXT.pvp[result])
+        renderScore()
+
+        if (isOver()) {
+            endMatch()
+        } else {
+            later(startPvpRound, ROUND_DELAY_MS)
+        }
+    }
+
+    // ---------- Shared: game over, countdown, reset ----------
+
+    const endMatch = () => {
+        // Scoring stops here. Nothing else can start until the game is reset.
+        hide(activeMatchScreen())
+
+        const names = NAMES[state.mode]
+        el.finalScore.textContent = state.player > state.computer
+            ? `${names.left} ${names.leftVerb} ${state.player} – ${state.computer}`
+            : `${names.right} wins ${state.computer} – ${state.player}`
+
+        later(showGameOver, GAME_OVER_DELAY_MS)
+    }
+
+    const showGameOver = () => {
+        let remaining = GAME_OVER_SECONDS
+        el.countdown.textContent = remaining
+        show(el.gameOver)
+
+        countdownTimer = setInterval(() => {
+            remaining--
+            el.countdown.textContent = remaining
+            if (remaining === 0) returnHome()
+        }, 1000)
+    }
+
+    const resetState = () => {
+        state.player = 0
+        state.computer = 0
+        state.busy = false
+        setOptionsEnabled(true)
+
+        reels.forEach(reel => {
+            reel.spinning = false
+            reel.choice = null
+            reel.lane.classList.remove('locked')
+            reel.stopButton.disabled = true
+        })
+
+        renderScore()
+        setStatus('Choose an option')
+        el.playerHand.src = BLANK_IMAGE
+        el.computerHand.src = BLANK_IMAGE
+    }
+
+    // Back to the start screen (after the countdown ends).
+    const returnHome = () => {
+        clearTimers()
+        resetState()
+        hide(el.gameOver)
+        hide(el.match)
+        hide(el.pvp)
+        show(el.intro)
+    }
+
+    // Straight into a new match from the game-over screen.
+    const playAgain = () => {
+        clearTimers()
+        resetState()
+        hide(el.gameOver)
+
+        if (state.mode === 'pvp') {
+            show(el.pvp)
+            startPvpRound()
+        } else {
+            show(el.match)
+        }
+    }
+
+    // ---------- Wiring ----------
+
+    el.modeButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            state.mode = button.dataset.mode
+            el.modeButtons.forEach(other => {
+                const selected = other === button
+                other.classList.toggle('selected', selected)
+                other.setAttribute('aria-pressed', String(selected))
+            })
+        })
+    })
+
+    el.startButton.addEventListener('click', () => {
+        const names = NAMES[state.mode]
+        el.leftLabel.textContent = names.left
+        el.rightLabel.textContent = names.right
+
+        hide(el.intro)
+        if (state.mode === 'pvp') {
+            show(el.pvp)
+            startPvpRound()
+        } else {
+            show(el.match)
+        }
+    })
+
+    el.options.forEach(button => {
+        button.addEventListener('click', () => playRound(button.dataset.choice))
+    })
+
+    el.stops.forEach(button => {
+        button.addEventListener('click', event => {
+            // Keyboard-triggered clicks (detail 0) are handled by the keydown listener.
+            if (event.detail === 0) return
+            stopReel(reels[Number(button.dataset.player) - 1])
+        })
+    })
+
+    document.addEventListener('keydown', event => {
+        // Skip key-repeat and shortcuts such as Ctrl+R or Cmd+S.
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+
+        if (state.mode === 'pvp') {
+            if (!isVisible(el.pvp)) return
+            if (event.key === ' ' || event.code === 'Space') {
+                event.preventDefault()
+                stopReel(reels[0])
+            } else if (event.key === 'Enter') {
+                event.preventDefault()
+                stopReel(reels[1])
+            }
+            return
+        }
+
+        const choice = CHOICE_KEYS[event.key.toLowerCase()]
+        if (!choice || !isVisible(el.match)) return
+        playRound(choice)
+    })
+
+    el.playAgain.addEventListener('click', playAgain)
+
+    setupReels()
+    requestAnimationFrame(animateReels)
+})()

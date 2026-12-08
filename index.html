@@ -3,65 +3,138 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#262843">
     <link rel="stylesheet" href="style.css">
-    <title>BRPS game</title>
+    <title>BRPS Game</title>
 </head>
 
 <body>
-    <section class="game">
-        <div class="score">
-            <h1>score-board</h1>
-            <div class="player-flex">
-                <div class="player-score">
-                    <h2>player:</h2>
-                    <span id="pscore-change">0</span>
+    <main class="phone">
+        <div class="notch" aria-hidden="true"></div>
+
+        <header class="scoreboard">
+            <div class="side">
+                <span class="label score-left">You</span>
+                <span id="pscore-change" class="points">0</span>
+            </div>
+            <div class="target">First to 3</div>
+            <div class="side">
+                <span class="label score-right">Computer</span>
+                <span id="cscore-change" class="points">0</span>
+            </div>
+        </header>
+
+        <div class="screen">
+            <!-- Intro -->
+            <section class="intro">
+                <p class="eyebrow">Rock · Paper · Scissors · Bomb</p>
+                <h1>Bomb, Rock, Paper, Scissors</h1>
+                <div class="tiles" aria-hidden="true">
+                    <div class="tile"><img src="./image/bomb.png" alt=""></div>
+                    <div class="tile"><img src="./image/rock.png" alt=""></div>
+                    <div class="tile"><img src="./image/paper.png" alt=""></div>
+                    <div class="tile"><img src="./image/scissors.png" alt=""></div>
                 </div>
 
-                <h3>VS</h3>
-
-                <div class="computer-score">
-                    <h2>computer:</h2>
-                    <span id="cscore-change">0</span>
+                <div class="mode-toggle" role="group" aria-label="Game mode">
+                    <button class="mode-btn selected" data-mode="pvc" aria-pressed="true">Player vs Computer</button>
+                    <button class="mode-btn" data-mode="pvp" aria-pressed="false">Player vs Player</button>
                 </div>
-            </div>
 
+                <button class="primary start-btn">Let's play</button>
+            </section>
+
+            <!-- Player vs Computer -->
+            <section class="match fadeOut">
+                <div class="hands">
+                    <div class="hand">
+                        <span class="hand-label">You</span>
+                        <div class="hand-frame">
+                            <img class="player-hand" src="./image/blank.jpg" alt="Your choice">
+                        </div>
+                    </div>
+                    <span class="vs">VS</span>
+                    <div class="hand">
+                        <span class="hand-label">Computer</span>
+                        <div class="hand-frame">
+                            <img class="computer-hand" src="./image/blank.jpg" alt="Computer's choice">
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="winner" aria-live="polite">Choose an option</h2>
+
+                <nav class="options" aria-label="Choose your move">
+                    <button data-choice="bomb" aria-label="Bomb (shortcut B)">
+                        <img src="./image/bomb.png" alt="">
+                        <span>Bomb</span>
+                        <kbd>B</kbd>
+                    </button>
+                    <button data-choice="rock" aria-label="Rock (shortcut R)">
+                        <img src="./image/rock.png" alt="">
+                        <span>Rock</span>
+                        <kbd>R</kbd>
+                    </button>
+                    <button data-choice="paper" aria-label="Paper (shortcut P)">
+                        <img src="./image/paper.png" alt="">
+                        <span>Paper</span>
+                        <kbd>P</kbd>
+                    </button>
+                    <button data-choice="scissors" aria-label="Scissors (shortcut S)">
+                        <img src="./image/scissors.png" alt="">
+                        <span>Scissors</span>
+                        <kbd>S</kbd>
+                    </button>
+                </nav>
+            </section>
+
+            <!-- Player vs Player -->
+            <section class="pvp fadeOut">
+                <div class="reels">
+                    <div class="reel" data-player="1">
+                        <span class="hand-label">Player 1</span>
+                        <div class="reel-window">
+                            <div class="reel-track"></div>
+                            <div class="reel-marker" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                    <div class="reel" data-player="2">
+                        <span class="hand-label">Player 2</span>
+                        <div class="reel-window">
+                            <div class="reel-track"></div>
+                            <div class="reel-marker" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="pvp-status" aria-live="polite">Stop the reels!</h2>
+
+                <div class="stops">
+                    <button class="stop" data-player="1">
+                        Player 1
+                        <kbd>Space</kbd>
+                    </button>
+                    <button class="stop" data-player="2">
+                        Player 2
+                        <kbd>Enter</kbd>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Game over -->
+            <section class="game-over fadeOut">
+                <h1>Game over</h1>
+                <p class="final-score"></p>
+                <button class="primary play-again">Play again</button>
+                <p class="countdown" aria-live="off">
+                    Returning home in <span class="countdown-count">5</span>s
+                </p>
+            </section>
         </div>
-            <marquee behavior="" direction="">frist to score 3 wins </marquee>
-        <div class="intro">
-            <h1>Bomb Rock Paper and Scissors</h1>
-            <button>let's play</button>
-            <div class="intro-image">
-                <img src="./image/bomb.png" width="50px" alt="rock">
-                <img src="./image/rock.png" width="50px" alt="rock">
-                <img src="./image/Paper.png" width="50px" alt="rock">
-                <img src="./image/Scissors.png" width="50px" alt="rock">
-            </div>
+    </main>
 
-        </div>
-
-        <div class="match fadeOut">
-            <h2 class="winner">Choose an option</h2>
-            <div class="objects">
-                <h3>player choice: </h3> <img class="player-hand" src="./image/blank.jpg" width="50px" alt="bomb">
-                <h3>computer choice: </h3><img class="computer-hand" src="./image/blank.jpg" width="50px" alt="rock">
-            </div>
-            <div class="options">
-                <button class="bomb">bomb</button>
-                <button class="rock">rock</button>
-                <button class="paper">paper</button>
-                <button class="rock">scissors</button>
-            </div>
-        </div>
-
-        <div class="game-over fadeOut">
-            <h1>GAME OVER</h1>
-        </div>
-    </section>
-
-
-    <script src="main.js" charset="utf-8"></script>
+    <script src="main.js" defer></script>
 </body>
 
 </html>
