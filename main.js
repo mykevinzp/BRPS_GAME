@@ -27,8 +27,42 @@
 
     // Player vs player reels
     const REEL_ITEM_W = 96
-    const REEL_LOOP_W = CHOICES.length * REEL_ITEM_W
-    const REEL_SPEED = 1400 // pixels per second
+    const REEL_QUEUE = 16        // moves kept in each reel's stream
+    const REEL_SPEED_MIN = 2000  // pixels per second
+    const REEL_SPEED_MAX = 2900
+
+    const randomChoice = () => CHOICES[Math.floor(Math.random() * CHOICES.length)]
+
+    const makeItem = choice => {
+        const item = document.createElement('div')
+        item.className = 'reel-item'
+        const img = document.createElement('img')
+        img.src = `./image/${choice}.png`
+        img.alt = ''
+        item.appendChild(img)
+        return item
+    }
+
+    // Keep a reel's stream in step with the window: moves that scroll off one
+    // end are replaced with new random moves at the other end.
+    const normalizeReel = reel => {
+        while (reel.x > 0) {
+            reel.x -= REEL_ITEM_W
+            const choice = randomChoice()
+            reel.queue.unshift(choice)
+            reel.queue.pop()
+            reel.track.insertBefore(makeItem(choice), reel.track.firstChild)
+            reel.track.lastElementChild.remove()
+        }
+        while (reel.x <= -REEL_ITEM_W) {
+            reel.x += REEL_ITEM_W
+            const choice = randomChoice()
+            reel.queue.shift()
+            reel.queue.push(choice)
+            reel.track.firstElementChild.remove()
+            reel.track.appendChild(makeItem(choice))
+        }
+    }
 
     const NAMES = {
         pvc: { left: 'You', leftVerb: 'win', right: 'Computer' },
@@ -168,28 +202,24 @@
         document.querySelectorAll('.reel').forEach(lane => {
             const track = qs('.reel-track', lane)
 
-            // Three copies of the four moves, so the loop always fills the window.
-            for (let copy = 0; copy < 3; copy++) {
-                CHOICES.forEach(choice => {
-                    const item = document.createElement('div')
-                    item.className = 'reel-item'
-                    const img = document.createElement('img')
-                    img.src = `./image/${choice}.png`
-                    img.alt = ''
-                    item.appendChild(img)
-                    track.appendChild(item)
-                })
-            }
-
             const reel = {
                 lane,
                 track,
                 windowEl: qs('.reel-window', lane),
                 stopButton: document.querySelector(`.stop[data-player="${lane.dataset.player}"]`),
-                x: -Math.random() * REEL_LOOP_W,
+                queue: [],           // the moves in order, left to right
+                x: -Math.random() * REEL_ITEM_W,
+                speed: REEL_SPEED_MIN,
                 spinning: false,
                 choice: null,
             }
+
+            for (let i = 0; i < REEL_QUEUE; i++) {
+                const choice = randomChoice()
+                reel.queue.push(choice)
+                track.appendChild(makeItem(choice))
+            }
+
             placeReel(reel)
             reels.push(reel)
         })
@@ -203,8 +233,8 @@
 
         reels.forEach(reel => {
             if (!reel.spinning) return
-            reel.x -= REEL_SPEED * dt
-            if (reel.x <= -REEL_LOOP_W) reel.x += REEL_LOOP_W
+            reel.x -= reel.speed * dt
+            normalizeReel(reel)
             placeReel(reel)
         })
 
@@ -228,6 +258,7 @@
             setStatus('Stop the reels!')
             reels.forEach(reel => {
                 reel.spinning = true
+                reel.speed = REEL_SPEED_MIN + Math.random() * (REEL_SPEED_MAX - REEL_SPEED_MIN)
                 reel.stopButton.disabled = false
             })
         }, 3 * READY_STEP_MS)
@@ -239,10 +270,11 @@
 
         const centre = reel.windowEl.clientWidth / 2
         const index = Math.round((centre - reel.x) / REEL_ITEM_W - 0.5)
-        reel.choice = CHOICES[((index % CHOICES.length) + CHOICES.length) % CHOICES.length]
+        reel.choice = reel.queue[index]
 
-        // Snap the chosen move exactly under the marker.
+        // Snap the chosen move exactly under the marker, then keep the stream in range.
         reel.x = centre - (index + 0.5) * REEL_ITEM_W
+        normalizeReel(reel)
         placeReel(reel)
 
         reel.spinning = false
@@ -375,10 +407,12 @@
         button.addEventListener('click', () => playRound(button.dataset.choice))
     })
 
+    // pointerdown fires the moment a finger touches, so two players can
+    // stop their reels at the same time. Keyboard presses use the keydown listener.
     el.stops.forEach(button => {
-        button.addEventListener('click', event => {
-            // Keyboard-triggered clicks (detail 0) are handled by the keydown listener.
-            if (event.detail === 0) return
+        button.addEventListener('pointerdown', event => {
+            if (event.button > 0) return // ignore right and middle mouse buttons
+            event.preventDefault()
             stopReel(reels[Number(button.dataset.player) - 1])
         })
     })
