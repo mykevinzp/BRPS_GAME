@@ -26,9 +26,11 @@ No ads. No accounts. No in-app purchases.
 
 ## Data safety (Google Play) answers
 
-- Does the app collect or share user data? **No.**
-- Data is stored only on the device (settings and local stats). It is not sent off the device.
-- Is data encrypted in transit? Not applicable, no data is transmitted.
+- Does the app collect or share user data? **Yes, a play count is shared with a third party (indiegames.ng).**
+- Data type: device or other IDs / IP address, and app activity (game plays). Collected: yes. Shared with indiegames.ng: yes. Optional: no. Used for: analytics (play count).
+- Settings and local stats stay on the device and are never sent off it.
+- Is data encrypted in transit? Yes, the request uses HTTPS.
+- Can users request deletion? Ask via the contact email in the privacy policy; indiegames.ng handles deletion under its own policy.
 - Can users request data deletion? Yes, Settings > Reset stats, or clear the app's data.
 
 ## Android build (Trusted Web Activity)

@@ -1183,3 +1183,16 @@ a.menu-btn {
 }
 .pause-card .resume { background: var(--accent); }
 
+/* Support link on the Settings screen */
+.support { margin: 16px 0 0; }
+.support-btn {
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 8px;
+    background: #75452d;
+    color: #fff;
+    text-decoration: none;
+    font-family: system-ui;
+    font-weight: 600;
+}
+
