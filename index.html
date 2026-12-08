@@ -30,6 +30,11 @@
             </div>
         </header>
 
+        <div class="game-controls hidden">
+            <button class="pause-btn" type="button" aria-label="Pause the game (Escape)">Pause</button>
+            <button class="exit-btn" type="button">Exit</button>
+        </div>
+
         <div class="screen">
             <!-- Intro -->
             <section class="intro">
@@ -241,6 +246,13 @@
                     Returning home in <span class="countdown-count">5</span>s
                 </p>
             </section>
+        <div class="pause-overlay hidden" role="dialog" aria-label="Game paused">
+            <div class="pause-card">
+                <h2>Paused</h2>
+                <button class="resume" type="button">Resume</button>
+                <button class="exit-game" type="button">Exit to home</button>
+            </div>
+        </div>
         <div class="install-banner hidden" role="dialog" aria-label="Install BRPS">
             <p class="install-text">Add BRPS to your home screen for quick, offline play.</p>
             <button class="install-yes" type="button">Install</button>

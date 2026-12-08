@@ -180,6 +180,12 @@
         countdown: qs('.countdown-count'),
         playAgain: qs('.play-again'),
         countdownLine: qs('.countdown'),
+        controls: qs('.game-controls'),
+        pauseButton: qs('.pause-btn'),
+        exitButton: qs('.exit-btn'),
+        pauseOverlay: qs('.pause-overlay'),
+        resumeButton: qs('.resume'),
+        exitGameButton: qs('.exit-game'),
         tipCard: qs('.tip-card'),
         tipText: qs('.tip-text'),
         quiz: qs('.quiz'),
@@ -207,7 +213,10 @@
     }
 
     const reels = []
-    const timers = new Set()
+    // Timers keep their remaining time so a pause can freeze them.
+    const timers = new Map()
+    let nextTimerId = 1
+    let paused = false
     let countdownTimer = null
 
     const show = node => {
@@ -224,17 +233,35 @@
 
     const activeMatchScreen = () => (state.mode === 'pvp' ? el.pvp : el.match)
 
-    const later = (fn, ms) => {
-        const id = setTimeout(() => {
+    const scheduleTimer = (id, entry) => {
+        entry.started = performance.now()
+        entry.handle = setTimeout(() => {
             timers.delete(id)
-            fn()
-        }, ms)
-        timers.add(id)
+            entry.fn()
+        }, entry.remaining)
+    }
+
+    const later = (fn, ms) => {
+        const id = nextTimerId++
+        const entry = { fn, remaining: ms, started: 0, handle: null }
+        timers.set(id, entry)
+        if (!paused) scheduleTimer(id, entry)
         return id
     }
 
+    const pauseTimers = () => timers.forEach(entry => {
+        if (entry.handle === null) return
+        clearTimeout(entry.handle)
+        entry.remaining = Math.max(0, entry.remaining - (performance.now() - entry.started))
+        entry.handle = null
+    })
+
+    const resumeTimers = () => timers.forEach((entry, id) => {
+        if (entry.handle === null) scheduleTimer(id, entry)
+    })
+
     const clearTimers = () => {
-        timers.forEach(id => clearTimeout(id))
+        timers.forEach(entry => clearTimeout(entry.handle))
         timers.clear()
         clearInterval(countdownTimer)
         countdownTimer = null
@@ -320,7 +347,7 @@
 
     const playRound = playerChoice => {
         // Ignore clicks and key presses while a round is still running.
-        if (state.busy) return
+        if (state.busy || paused) return
         state.busy = true
         setOptionsEnabled(false)
         tapFeedback()
@@ -391,7 +418,7 @@
     let lastFrame = performance.now()
 
     const animateReels = now => {
-        const dt = Math.min(now - lastFrame, 64) / 1000
+        const dt = paused ? 0 : Math.min(now - lastFrame, 64) / 1000
         lastFrame = now
 
         reels.forEach(reel => {
@@ -433,7 +460,7 @@
 
     // Lock a reel on the move closest to the marker.
     const stopReel = reel => {
-        if (!reel.spinning) return
+        if (!reel.spinning || paused) return
         tapFeedback()
 
         const centre = reel.windowEl.clientWidth / 2
@@ -479,6 +506,7 @@
     const endMatch = () => {
         // Scoring stops here. Nothing else can start until the game is reset.
         hide(activeMatchScreen())
+        el.controls.classList.add('hidden')
         recordMatch()
 
         const names = NAMES[state.mode]
@@ -682,6 +710,7 @@
     const returnHome = () => {
         clearTimers()
         resetState()
+        el.controls.classList.add('hidden')
         hide(el.gameOver)
         hide(el.match)
         hide(el.pvp)
@@ -694,6 +723,7 @@
         clearTimers()
         resetState()
         hide(el.gameOver)
+        el.controls.classList.remove('hidden')
 
         if (state.mode === 'pvp') {
             show(el.pvp)
@@ -701,6 +731,26 @@
         } else {
             show(el.match)
         }
+    }
+
+    // ---------- Pause and exit ----------
+
+    const inPlay = () => !el.controls.classList.contains('hidden')
+
+    const setPaused = value => {
+        if (value && !inPlay()) return
+        paused = value
+        el.pauseOverlay.classList.toggle('hidden', !paused)
+        if (paused) pauseTimers()
+        else resumeTimers()
+    }
+
+    const togglePause = () => setPaused(!paused)
+
+    const exitToHome = () => {
+        paused = false
+        el.pauseOverlay.classList.add('hidden')
+        returnHome()
     }
 
     // ---------- Wiring ----------
@@ -722,6 +772,7 @@
         el.rightLabel.textContent = names.right
 
         el.scoreboard.classList.remove('hidden')
+        el.controls.classList.remove('hidden')
         hide(el.intro)
         if (state.mode === 'pvp') {
             show(el.pvp)
@@ -773,8 +824,15 @@
     })
 
     document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault()
+            togglePause()
+            return
+        }
+
         // Skip key-repeat and shortcuts such as Ctrl+R or Cmd+S.
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+        if (paused) return
 
         if (state.mode === 'pvp') {
             if (!isVisible(el.pvp)) return
@@ -795,6 +853,10 @@
 
     el.playAgain.addEventListener('click', playAgain)
     el.quizNext.addEventListener('click', nextQuestion)
+    el.pauseButton.addEventListener('click', () => setPaused(true))
+    el.resumeButton.addEventListener('click', () => setPaused(false))
+    el.exitButton.addEventListener('click', exitToHome)
+    el.exitGameButton.addEventListener('click', exitToHome)
 
     setupReels()
     requestAnimationFrame(animateReels)
