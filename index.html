@@ -4,13 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#262843">
+    <meta name="theme-color" content="#053824">
+    <meta name="description" content="Bomb, Rock, Paper, Scissors: a fast reflex game against the computer or a friend.">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-512.png">
     <link rel="stylesheet" href="style.css">
     <title>BRPS Game</title>
 </head>
 
 <body>
     <main class="phone">
+        <div class="flag-bar" aria-hidden="true"></div>
         <div class="notch" aria-hidden="true"></div>
 
         <header class="scoreboard hidden" aria-live="polite">
@@ -28,8 +33,15 @@
         <div class="screen">
             <!-- Intro -->
             <section class="intro">
-                <p class="eyebrow">Rock · Paper · Scissors · Bomb</p>
+                <svg class="flag" viewBox="0 0 900 600" role="img" aria-label="Flag of Nigeria">
+                    <rect width="300" height="600" fill="#008751"/>
+                    <rect x="300" width="300" height="600" fill="#ffffff"/>
+                    <rect x="600" width="300" height="600" fill="#008751"/>
+                </svg>
+                <p class="eyebrow">Made in Nigeria</p>
                 <h1>Bomb, Rock, Paper, Scissors</h1>
+                <p class="acronym"><strong>BRPS</strong> stands for Be alert, Report, Public education and Safety.</p>
+                <p class="tagline-sub">A security sensitization game</p>
                 <div class="tiles" aria-hidden="true">
                     <div class="tile"><img src="./image/bomb.png" alt=""></div>
                     <div class="tile"><img src="./image/rock.png" alt=""></div>
@@ -42,18 +54,14 @@
                     <button class="mode-btn" data-mode="pvp" aria-pressed="false">Player vs Player</button>
                 </div>
 
-                <details class="howto">
-                    <summary>How to play</summary>
-                    <ul>
-                        <li>Bomb beats Rock and Paper. Scissors beats Bomb and Paper.</li>
-                        <li>Rock beats Scissors. Paper beats Rock.</li>
-                        <li>Player vs Computer: tap a move, or press B, R, P or S.</li>
-                        <li>Player vs Player: Player 1 presses Space and Player 2 presses Enter to stop their reel. On touch screens, tap the Player 1 or Player 2 button.</li>
-                        <li>First to 3 round wins takes the match.</li>
-                    </ul>
-                </details>
-
                 <button class="primary start-btn">Let's play</button>
+
+                <nav class="menu" aria-label="More">
+                    <button class="menu-btn" data-screen="rules">Rules</button>
+                    <button class="menu-btn" data-screen="stats">Stats</button>
+                    <button class="menu-btn" data-screen="settings">Settings</button>
+                    <a class="menu-btn" href="safety.html">Safety</a>
+                </nav>
             </section>
 
             <!-- Player vs Computer -->
@@ -77,24 +85,24 @@
                 <h2 class="winner" aria-live="polite">Choose an option</h2>
 
                 <nav class="options" aria-label="Choose your move">
-                    <button data-choice="bomb" aria-label="Bomb (shortcut B)">
+                    <button data-choice="bomb" aria-label="Be alert (shortcut B)">
                         <img src="./image/bomb.png" alt="">
-                        <span>Bomb</span>
+                        <span>Be alert</span>
                         <kbd>B</kbd>
                     </button>
-                    <button data-choice="rock" aria-label="Rock (shortcut R)">
+                    <button data-choice="rock" aria-label="Report (shortcut R)">
                         <img src="./image/rock.png" alt="">
-                        <span>Rock</span>
+                        <span>Report</span>
                         <kbd>R</kbd>
                     </button>
-                    <button data-choice="paper" aria-label="Paper (shortcut P)">
+                    <button data-choice="paper" aria-label="Public education (shortcut P)">
                         <img src="./image/paper.png" alt="">
-                        <span>Paper</span>
+                        <span>Public education</span>
                         <kbd>P</kbd>
                     </button>
-                    <button data-choice="scissors" aria-label="Scissors (shortcut S)">
+                    <button data-choice="scissors" aria-label="Safety (shortcut S)">
                         <img src="./image/scissors.png" alt="">
-                        <span>Scissors</span>
+                        <span>Safety</span>
                         <kbd>S</kbd>
                     </button>
                 </nav>
@@ -130,6 +138,86 @@
                         Player 2
                         <kbd>Enter</kbd>
                     </button>
+                </div>
+            </section>
+
+            <!-- Rules -->
+            <section class="panel rules fadeOut" data-screen="rules">
+                <header class="panel-head">
+                    <button class="back">‹ Back</button>
+                    <h1>Rules</h1>
+                </header>
+                <div class="panel-body">
+                    <h2>The moves</h2>
+                    <ul>
+                        <li><strong>Be alert</strong> (B) beats Report and Public education, and loses to Safety.</li>
+                        <li><strong>Report</strong> (R) beats Safety, and loses to Public education and Be alert.</li>
+                        <li><strong>Public education</strong> (P) beats Report, and loses to Safety and Be alert.</li>
+                        <li><strong>Safety</strong> (S) beats Public education and Be alert, and loses to Report.</li>
+                    </ul>
+                    <p class="fine-print">Each move is a civic action. The game's rules are unchanged from the original.</p>
+                    <h2>Player vs Computer</h2>
+                    <ul>
+                        <li>Tap a move, or press B, R, P or S.</li>
+                    </ul>
+                    <h2>Player vs Player</h2>
+                    <ul>
+                        <li>Both reels scroll. Player 1 stops theirs with Space and Player 2 with Enter.</li>
+                        <li>On a touch screen, tap the Player 1 or Player 2 button.</li>
+                        <li>The move under the marker when a reel stops is that player's pick.</li>
+                    </ul>
+                    <h2>Winning</h2>
+                    <ul>
+                        <li>Each round is won or lost by the rules above. Draws score nothing.</li>
+                        <li>The first to 3 round wins takes the match.</li>
+                    </ul>
+                    <h2>Safety</h2>
+                    <ul>
+                        <li>In an emergency, call 112.</li>
+                        <li><a href="safety.html">What to do if you see something</a></li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Stats -->
+            <section class="panel stats fadeOut" data-screen="stats">
+                <header class="panel-head">
+                    <button class="back">‹ Back</button>
+                    <h1>Stats</h1>
+                </header>
+                <div class="panel-body">
+                    <dl class="stats-grid">
+                        <div><dt>Matches played</dt><dd data-stat="matchesPlayed">0</dd></div>
+                        <div><dt>Matches won</dt><dd data-stat="matchesWon">0</dd></div>
+                        <div><dt>Rounds played</dt><dd data-stat="roundsPlayed">0</dd></div>
+                        <div><dt>Rounds won</dt><dd data-stat="roundsWon">0</dd></div>
+                        <div><dt>Win rate</dt><dd data-stat="winRate">–</dd></div>
+                        <div><dt>Best win streak</dt><dd data-stat="bestStreak">0</dd></div>
+                    </dl>
+                    <p class="fine-print">Stats cover Player vs Computer matches, saved on this device.</p>
+                </div>
+            </section>
+
+            <!-- Settings -->
+            <section class="panel settings fadeOut" data-screen="settings">
+                <header class="panel-head">
+                    <button class="back">‹ Back</button>
+                    <h1>Settings</h1>
+                </header>
+                <div class="panel-body">
+                    <label class="setting">
+                        <span>Sound effects</span>
+                        <input type="checkbox" id="opt-sound" role="switch">
+                    </label>
+                    <label class="setting">
+                        <span>Vibration</span>
+                        <input type="checkbox" id="opt-haptics" role="switch">
+                    </label>
+                    <button class="danger reset-stats">Reset stats</button>
+                    <p class="fine-print">
+                        Settings and stats are saved on this device only.
+                        <a href="privacy.html">Privacy policy</a> · <a href="safety.html">Safety guidance</a>
+                    </p>
                 </div>
             </section>
 

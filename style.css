@@ -1,12 +1,14 @@
 :root {
     --text: rgb(236, 236, 240);
     --muted: rgba(236, 236, 240, 0.62);
-    --accent: rgb(45, 117, 96);
-    --accent-press: rgb(34, 92, 75);
+    /* Nigerian flag green, with a deep green night background */
+    --accent: rgb(0, 135, 81);
+    --accent-press: rgb(0, 102, 61);
+    --gold: rgb(252, 200, 84);
     --surface: rgba(255, 255, 255, 0.08);
     --surface-strong: rgba(255, 255, 255, 0.14);
-    --bg-top: rgb(38, 40, 67);
-    --bg-bottom: rgb(68, 41, 39);
+    --bg-top: rgb(5, 56, 36);
+    --bg-bottom: rgb(12, 18, 16);
     --radius: 22px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color-scheme: dark;
@@ -42,7 +44,7 @@ body {
     display: grid;
     place-items: center;
     padding: 2rem 1rem;
-    background: radial-gradient(circle at 50% 20%, #1d2036, #07080d 70%);
+    background: radial-gradient(circle at 50% 20%, #0b4a30, #050806 70%);
     color: var(--text);
 }
 
@@ -779,5 +781,258 @@ kbd {
         min-height: 56px;
         flex-direction: row;
         font-size: 0.95rem;
+    }
+}
+
+/* ---------- Menu (intro) ---------- */
+.menu {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+}
+
+.menu-btn {
+    flex: 1;
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: transform 0.1s ease, background-color 0.2s ease;
+}
+
+.menu-btn:active {
+    transform: scale(0.96);
+    background: var(--surface-strong);
+}
+
+/* ---------- Panels: rules, stats, settings ---------- */
+.panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 24px 24px;
+    background: linear-gradient(var(--bg-top), var(--bg-bottom));
+}
+
+.panel-head {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.panel-head h1 {
+    grid-column: 2;
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+.back {
+    grid-column: 1;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    line-height: 1.45;
+}
+
+.panel-body h2 {
+    margin-top: 6px;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.panel-body ul {
+    padding-left: 1.2em;
+    display: grid;
+    gap: 6px;
+}
+
+.panel-body strong {
+    color: var(--text);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.stats-grid > div {
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.stats-grid dt {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.stats-grid dd {
+    margin-top: 4px;
+    font-size: 1.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: var(--surface);
+    font-weight: 600;
+}
+
+/* Toggle switch */
+.setting input[type="checkbox"] {
+    appearance: none;
+    width: 52px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.setting input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--text);
+    transition: transform 0.2s ease;
+}
+
+.setting input[type="checkbox"]:checked {
+    background: var(--accent);
+}
+
+.setting input[type="checkbox"]:checked::after {
+    transform: translateX(22px);
+}
+
+.danger {
+    min-height: 52px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: rgb(140, 50, 50);
+    font-weight: 700;
+}
+
+.fine-print {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.fine-print a {
+    color: var(--text);
+}
+
+/* ---------- Nigerian theme ---------- */
+/* Flag stripe across the top of the phone (green, white, green) */
+.flag-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    z-index: 3;
+    background: linear-gradient(90deg,
+        rgb(0, 135, 81) 0 33.33%,
+        #ffffff 33.33% 66.66%,
+        rgb(0, 135, 81) 66.66% 100%);
+}
+
+.flag {
+    width: 72px;
+    height: auto;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.eyebrow {
+    color: var(--gold);
+}
+
+.panel-body h2,
+.winner,
+.pvp-status {
+    color: var(--gold);
+}
+
+.target {
+    color: var(--gold);
+}
+
+.mode-btn.selected {
+    color: #ffffff;
+    background: var(--accent);
+}
+
+@media screen and (max-width: 500px) {
+    .flag-bar {
+        height: 5px;
+    }
+}
+
+/* ---------- Start screen: acronym, tagline, safety link ---------- */
+.acronym {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.acronym strong {
+    color: var(--gold);
+    letter-spacing: 0.08em;
+}
+
+.tagline-sub {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+a.menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+@media screen and (orientation: landscape) and (max-height: 540px) {
+    .flag,
+    .acronym {
+        display: none;
     }
 }

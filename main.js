@@ -31,6 +31,87 @@
     const REEL_SPEED_MIN = 2000  // pixels per second
     const REEL_SPEED_MAX = 2900
 
+    // Saved on this device only (settings and stats).
+    const STORAGE_KEY = 'brps-v1'
+    const DEFAULT_SETTINGS = { sound: true, haptics: true }
+    const DEFAULT_STATS = { matchesPlayed: 0, matchesWon: 0, roundsPlayed: 0, roundsWon: 0, streak: 0, bestStreak: 0 }
+
+    const readStorage = () => {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}
+        } catch (error) {
+            return {}
+        }
+    }
+
+    const writeStorage = data => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+        } catch (error) {
+            // Storage can be blocked (private mode). The game still works without saving.
+        }
+    }
+
+    const saved = readStorage()
+    const store = {
+        settings: { ...DEFAULT_SETTINGS, ...saved.settings },
+        stats: { ...DEFAULT_STATS, ...saved.stats },
+    }
+
+    const persist = () => writeStorage({ settings: store.settings, stats: store.stats })
+
+    // ---------- Sound and vibration ----------
+
+    let audioCtx = null
+
+    // Short synthesized tones, so the game needs no sound files.
+    const tone = (freq, delay, duration, type = 'sine', volume = 0.15) => {
+        if (!store.settings.sound) return
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)()
+            if (audioCtx.state === 'suspended') audioCtx.resume()
+            const t = audioCtx.currentTime + delay
+            const osc = audioCtx.createOscillator()
+            const gain = audioCtx.createGain()
+            osc.type = type
+            osc.frequency.setValueAtTime(freq, t)
+            gain.gain.setValueAtTime(volume, t)
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+            osc.connect(gain).connect(audioCtx.destination)
+            osc.start(t)
+            osc.stop(t + duration + 0.02)
+        } catch (error) {
+            // Audio not available on this device. Play on silently.
+        }
+    }
+
+    const SOUNDS = {
+        tap: () => tone(520, 0, 0.06, 'square', 0.05),
+        tick: () => tone(660, 0, 0.08, 'square', 0.08),
+        go: () => { tone(880, 0, 0.15, 'triangle'); tone(1320, 0.12, 0.2, 'triangle') },
+        win: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.18, 'triangle')),
+        lose: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.12, 0.2, 'sawtooth', 0.08)),
+        draw: () => { tone(440, 0, 0.15); tone(440, 0.15, 0.15) },
+        fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.3, 'triangle')),
+    }
+
+    const buzz = pattern => {
+        if (store.settings.haptics && navigator.vibrate) navigator.vibrate(pattern)
+    }
+
+    const feedback = result => {
+        if (result === 'win') { SOUNDS.win(); buzz([30, 40, 30]) }
+        else if (result === 'lose') { SOUNDS.lose(); buzz(80) }
+        else { SOUNDS.draw(); buzz(15) }
+    }
+
+    const tapFeedback = () => {
+        SOUNDS.tap()
+        buzz(10)
+    }
+
+    // ---------- Text and layout ----------
+
     const randomChoice = () => CHOICES[Math.floor(Math.random() * CHOICES.length)]
 
     const makeItem = choice => {
@@ -97,10 +178,23 @@
         finalScore: qs('.final-score'),
         countdown: qs('.countdown-count'),
         playAgain: qs('.play-again'),
+        panels: document.querySelectorAll('.panel'),
+        menuButtons: document.querySelectorAll('.menu-btn'),
+        backButtons: document.querySelectorAll('.panel .back'),
+        soundToggle: document.getElementById('opt-sound'),
+        hapticsToggle: document.getElementById('opt-haptics'),
+        resetStats: qs('.reset-stats'),
     }
 
     // "player" is the left side (You / Player 1), "computer" the right side.
-    const state = { mode: 'pvc', player: 0, computer: 0, busy: false }
+    const state = {
+        mode: 'pvc',
+        player: 0,
+        computer: 0,
+        busy: false,
+        matchRounds: 0,      // player vs computer only, for stats
+        matchRoundWins: 0,
+    }
 
     const reels = []
     const timers = new Set()
@@ -157,6 +251,61 @@
         return BEATS[leftChoice].includes(rightChoice) ? 'win' : 'lose'
     }
 
+    // ---------- Stats ----------
+
+    const recordMatch = () => {
+        if (state.mode !== 'pvc') return
+        const s = store.stats
+        const won = state.player > state.computer
+
+        s.matchesPlayed++
+        if (won) {
+            s.matchesWon++
+            s.streak++
+            s.bestStreak = Math.max(s.bestStreak, s.streak)
+        } else {
+            s.streak = 0
+        }
+        s.roundsPlayed += state.matchRounds
+        s.roundsWon += state.matchRoundWins
+        persist()
+    }
+
+    const renderStats = () => {
+        const s = store.stats
+        const values = {
+            matchesPlayed: s.matchesPlayed,
+            matchesWon: s.matchesWon,
+            roundsPlayed: s.roundsPlayed,
+            roundsWon: s.roundsWon,
+            winRate: s.matchesPlayed ? `${Math.round((100 * s.matchesWon) / s.matchesPlayed)}%` : '–',
+            bestStreak: s.bestStreak,
+        }
+        Object.entries(values).forEach(([key, value]) => {
+            qs(`[data-stat="${key}"]`).textContent = value
+        })
+    }
+
+    // ---------- Panels: rules, stats, settings ----------
+
+    const openPanel = name => {
+        hide(el.intro)
+        el.panels.forEach(panel => {
+            if (panel.dataset.screen === name) show(panel)
+            else hide(panel)
+        })
+        if (name === 'stats') renderStats()
+        if (name === 'settings') {
+            el.soundToggle.checked = store.settings.sound
+            el.hapticsToggle.checked = store.settings.haptics
+        }
+    }
+
+    const closePanel = () => {
+        el.panels.forEach(hide)
+        show(el.intro)
+    }
+
     // ---------- Player vs computer ----------
 
     const playRound = playerChoice => {
@@ -164,8 +313,9 @@
         if (state.busy) return
         state.busy = true
         setOptionsEnabled(false)
+        tapFeedback()
 
-        const computerChoice = CHOICES[Math.floor(Math.random() * CHOICES.length)]
+        const computerChoice = randomChoice()
 
         el.playerHand.classList.add('shake')
         el.computerHand.classList.add('shake')
@@ -175,6 +325,8 @@
 
             if (result === 'win') state.player++
             if (result === 'lose') state.computer++
+            state.matchRounds++
+            if (result === 'win') state.matchRoundWins++
 
             setStatus(RESULT_TEXT.pvc[result])
             el.playerHand.src = `./image/${playerChoice}.png`
@@ -182,6 +334,7 @@
             el.playerHand.classList.remove('shake')
             el.computerHand.classList.remove('shake')
             renderScore()
+            feedback(result)
 
             if (isOver()) {
                 endMatch()
@@ -251,11 +404,15 @@
         })
 
         ;[3, 2, 1].forEach((count, step) => {
-            later(() => setStatus(`Ready... ${count}`), step * READY_STEP_MS)
+            later(() => {
+                setStatus(`Ready... ${count}`)
+                SOUNDS.tick()
+            }, step * READY_STEP_MS)
         })
 
         later(() => {
             setStatus('Stop the reels!')
+            SOUNDS.go()
             reels.forEach(reel => {
                 reel.spinning = true
                 reel.speed = REEL_SPEED_MIN + Math.random() * (REEL_SPEED_MAX - REEL_SPEED_MIN)
@@ -267,6 +424,7 @@
     // Lock a reel on the move closest to the marker.
     const stopReel = reel => {
         if (!reel.spinning) return
+        tapFeedback()
 
         const centre = reel.windowEl.clientWidth / 2
         const index = Math.round((centre - reel.x) / REEL_ITEM_W - 0.5)
@@ -297,6 +455,7 @@
 
         setStatus(RESULT_TEXT.pvp[result])
         renderScore()
+        feedback(result)
 
         if (isOver()) {
             endMatch()
@@ -310,6 +469,7 @@
     const endMatch = () => {
         // Scoring stops here. Nothing else can start until the game is reset.
         hide(activeMatchScreen())
+        recordMatch()
 
         const names = NAMES[state.mode]
         el.finalScore.textContent = state.player > state.computer
@@ -323,6 +483,8 @@
         let remaining = GAME_OVER_SECONDS
         el.countdown.textContent = remaining
         show(el.gameOver)
+        SOUNDS.fanfare()
+        buzz([100, 50, 100, 50, 200])
 
         countdownTimer = setInterval(() => {
             remaining--
@@ -335,6 +497,8 @@
         state.player = 0
         state.computer = 0
         state.busy = false
+        state.matchRounds = 0
+        state.matchRoundWins = 0
         setOptionsEnabled(true)
 
         reels.forEach(reel => {
@@ -403,6 +567,33 @@
         }
     })
 
+    el.menuButtons.forEach(button => {
+        button.addEventListener('click', () => openPanel(button.dataset.screen))
+    })
+
+    el.backButtons.forEach(button => {
+        button.addEventListener('click', closePanel)
+    })
+
+    el.soundToggle.addEventListener('change', () => {
+        store.settings.sound = el.soundToggle.checked
+        persist()
+        if (store.settings.sound) SOUNDS.tap()
+    })
+
+    el.hapticsToggle.addEventListener('change', () => {
+        store.settings.haptics = el.hapticsToggle.checked
+        persist()
+        buzz(10)
+    })
+
+    el.resetStats.addEventListener('click', () => {
+        if (!window.confirm('Reset all stats saved on this device?')) return
+        store.stats = { ...DEFAULT_STATS }
+        persist()
+        renderStats()
+    })
+
     el.options.forEach(button => {
         button.addEventListener('click', () => playRound(button.dataset.choice))
     })
@@ -442,4 +633,11 @@
 
     setupReels()
     requestAnimationFrame(animateReels)
+
+    // Offline support (the page works without a connection once loaded).
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {})
+        })
+    }
 })()
