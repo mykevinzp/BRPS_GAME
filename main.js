@@ -18,7 +18,8 @@
     const ROUND_DELAY_MS = 2000
     const REVEAL_DELAY_MS = 500
     const GAME_OVER_DELAY_MS = 800
-    const GAME_OVER_SECONDS = 5
+    const GAME_OVER_SECONDS = 15
+    const QUIZ_QUESTIONS = 3
     const BLANK_IMAGE = './image/blank.png'
 
     // Player vs player timing
@@ -178,6 +179,15 @@
         finalScore: qs('.final-score'),
         countdown: qs('.countdown-count'),
         playAgain: qs('.play-again'),
+        countdownLine: qs('.countdown'),
+        tipCard: qs('.tip-card'),
+        tipText: qs('.tip-text'),
+        quiz: qs('.quiz'),
+        quizProgress: qs('.quiz-progress'),
+        quizQuestion: qs('.quiz-question'),
+        quizOptions: qs('.quiz-options'),
+        quizFeedback: qs('.quiz-feedback'),
+        quizNext: qs('.quiz-next'),
         panels: document.querySelectorAll('.panel'),
         menuButtons: document.querySelectorAll('.menu-btn'),
         backButtons: document.querySelectorAll('.panel .back'),
@@ -479,18 +489,172 @@
         later(showGameOver, GAME_OVER_DELAY_MS)
     }
 
-    const showGameOver = () => {
+    // ---------- Security tips and quiz (game-over screen) ----------
+
+    const TIPS = [
+        'Check whether a message comes from a reliable, official source before you forward it.',
+        'Write down the place, date and time of what you saw. Describe it, and do not guess who is responsible.',
+        'Do not post names, addresses or photos based on rumour. This can put innocent people in danger.',
+        'Stay away from suspicious objects. Do not touch or move them.',
+        'If you are in danger, move away and call 112 when it is safe to do so.',
+        'Stop and check before spreading fear. Rumours spread fast and can cause panic.',
+        'Check on neighbours, especially children, older people and displaced families.',
+        'Share your report only with the police, NSCDC or another official channel.',
+    ]
+
+    const QUESTIONS = [
+        {
+            q: "What is Nigeria's national emergency number?",
+            options: ['112', '199', '911'],
+            answer: 0,
+            explain: '112 is the national emergency number.',
+        },
+        {
+            q: 'You see a suspicious object. What should you do?',
+            options: ['Pick it up to check it', 'Move away and call 112 when it is safe', 'Take a photo and post it'],
+            answer: 1,
+            explain: 'Do not touch or move suspicious objects. Move away and report.',
+        },
+        {
+            q: 'Before you forward a message, what should you check?',
+            options: ['Whether it comes from a reliable, official source', 'Whether it has many likes', 'Nothing, forward it quickly to warn people'],
+            answer: 0,
+            explain: 'Rumours spread fast. Check the source first.',
+        },
+        {
+            q: 'Who should you share a security report with?',
+            options: ['The police, NSCDC or another official channel', 'Anyone on social media', 'Only your neighbours in a group chat'],
+            answer: 0,
+            explain: 'Official channels can act on reports safely.',
+        },
+        {
+            q: 'Should you post photos of injured people or victims?',
+            options: ['Yes, to raise awareness', 'No, do not share them', 'Yes, if you blur the faces'],
+            answer: 1,
+            explain: 'Sharing these images can harm victims and their families.',
+        },
+        {
+            q: 'What helps most when you report something?',
+            options: ['The place, date and time, and what you saw', 'Your guess about who is responsible', 'Rumours you heard from others'],
+            answer: 0,
+            explain: 'Describe what you observed. Do not guess identities or motives.',
+        },
+        {
+            q: 'Rumours are causing fear in your area. What should you do?',
+            options: ['Spread them to warn people', 'Stop and check the facts before sharing', 'Share them only with close friends'],
+            answer: 1,
+            explain: 'Checking before sharing helps stop panic.',
+        },
+        {
+            q: 'Can you ask for your identity to be kept confidential when you report?',
+            options: ['Yes, you can ask for that', 'No, reports are never confidential', 'Only if you pay a fee'],
+            answer: 0,
+            explain: 'You can ask for confidentiality when you report.',
+        },
+    ]
+
+    const shuffle = list => list
+        .map(item => ({ item, key: Math.random() }))
+        .sort((a, b) => a.key - b.key)
+        .map(entry => entry.item)
+
+    let quizQueue = []
+    let quizIndex = 0
+    let quizScore = 0
+    let quizAnswered = false
+
+    const askQuestion = () => {
+        const q = quizQueue[quizIndex]
+        quizAnswered = false
+        el.quizProgress.textContent = `Question ${quizIndex + 1} of ${quizQueue.length}`
+        el.quizQuestion.textContent = q.q
+        el.quizFeedback.textContent = ''
+        el.quizNext.classList.add('hidden')
+        el.quizOptions.innerHTML = ''
+        q.options.forEach((text, i) => {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.className = 'quiz-option'
+            button.textContent = text
+            button.addEventListener('click', () => answerQuestion(i))
+            el.quizOptions.appendChild(button)
+        })
+    }
+
+    const answerQuestion = choice => {
+        if (quizAnswered) return
+        quizAnswered = true
+        const q = quizQueue[quizIndex]
+        el.quizOptions.querySelectorAll('button').forEach((button, i) => {
+            button.disabled = true
+            if (i === q.answer) button.classList.add('correct')
+            else if (i === choice) button.classList.add('wrong')
+        })
+        const right = choice === q.answer
+        if (right) quizScore++
+        el.quizFeedback.textContent = (right ? 'Correct. ' : 'Not quite. ') + q.explain
+        el.quizNext.textContent = quizIndex === quizQueue.length - 1 ? 'See result' : 'Next'
+        el.quizNext.classList.remove('hidden')
+    }
+
+    const nextQuestion = () => {
+        if (quizIndex < quizQueue.length - 1) {
+            quizIndex++
+            askQuestion()
+            return
+        }
+        el.quizProgress.textContent = ''
+        el.quizQuestion.textContent = `You got ${quizScore} of ${quizQueue.length} right.`
+        el.quizOptions.innerHTML = ''
+        el.quizFeedback.textContent = quizScore === quizQueue.length
+            ? 'Well done. Stay alert and report safely.'
+            : 'You can review the safety page any time from the start screen.'
+        el.quizNext.classList.add('hidden')
+        startCountdown()
+    }
+
+    const startQuiz = () => {
+        quizQueue = shuffle(QUESTIONS).slice(0, QUIZ_QUESTIONS)
+        quizIndex = 0
+        quizScore = 0
+        el.quiz.classList.remove('hidden')
+        askQuestion()
+    }
+
+    const showTip = () => {
+        el.tipText.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]
+        el.tipCard.classList.remove('hidden')
+    }
+
+    const startCountdown = () => {
+        clearInterval(countdownTimer)
         let remaining = GAME_OVER_SECONDS
         el.countdown.textContent = remaining
-        show(el.gameOver)
-        SOUNDS.fanfare()
-        buzz([100, 50, 100, 50, 200])
+        el.countdownLine.classList.remove('hidden')
 
         countdownTimer = setInterval(() => {
             remaining--
             el.countdown.textContent = remaining
             if (remaining === 0) returnHome()
         }, 1000)
+    }
+
+    const showGameOver = () => {
+        el.tipCard.classList.add('hidden')
+        el.quiz.classList.add('hidden')
+        el.countdownLine.classList.add('hidden')
+        show(el.gameOver)
+        SOUNDS.fanfare()
+        buzz([100, 50, 100, 50, 200])
+
+        // Lost a player vs computer match: quiz, then the countdown.
+        // Won a match, or a player vs player match: a tip, with the countdown running.
+        if (state.mode === 'pvc' && state.player < state.computer) {
+            startQuiz()
+        } else {
+            showTip()
+            startCountdown()
+        }
     }
 
     const resetState = () => {
@@ -630,6 +794,7 @@
     })
 
     el.playAgain.addEventListener('click', playAgain)
+    el.quizNext.addEventListener('click', nextQuestion)
 
     setupReels()
     requestAnimationFrame(animateReels)

@@ -225,6 +225,17 @@
             <section class="game-over fadeOut">
                 <h1>Game over</h1>
                 <p class="final-score"></p>
+                <div class="tip-card hidden" aria-live="polite">
+                    <p class="tip-label">Security tip</p>
+                    <p class="tip-text"></p>
+                </div>
+                <div class="quiz hidden">
+                    <p class="quiz-progress"></p>
+                    <p class="quiz-question"></p>
+                    <div class="quiz-options"></div>
+                    <p class="quiz-feedback" aria-live="polite"></p>
+                    <button class="primary quiz-next hidden" type="button">Next</button>
+                </div>
                 <button class="primary play-again">Play again</button>
                 <p class="countdown" aria-live="off">
                     Returning home in <span class="countdown-count">5</span>s

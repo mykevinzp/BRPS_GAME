@@ -1,5 +1,5 @@
 // Offline cache: once the game has loaded, it keeps working without a connection.
-const CACHE = 'brps-v10'
+const CACHE = 'brps-v11'
 const ASSETS = [
     './',
     './index.html',

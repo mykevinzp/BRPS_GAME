@@ -1067,3 +1067,64 @@ a.menu-btn {
 .install-no { background: transparent; color: rgb(236, 236, 240); opacity: 0.7; }
 .install-banner .hidden { display: none; }
 
+/* Security tip and quiz on the game-over screen */
+.tip-card,
+.quiz {
+    width: 100%;
+    max-width: 320px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid rgba(252, 200, 84, 0.35);
+    text-align: left;
+}
+.tip-label,
+.quiz-progress {
+    margin: 0 0 6px;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+.tip-text,
+.quiz-question {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text);
+}
+.quiz-options {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+}
+.quiz-option {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--surface-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.quiz-option:disabled { cursor: default; }
+.quiz-option.correct {
+    border-color: var(--accent);
+    background: rgba(0, 135, 81, 0.35);
+}
+.quiz-option.wrong {
+    border-color: #e26a5b;
+    background: rgba(226, 106, 91, 0.25);
+}
+.quiz-feedback {
+    margin: 10px 0 0;
+    min-height: 1.2em;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+.quiz-next {
+    margin-top: 10px;
+    min-height: 44px;
+}
+
