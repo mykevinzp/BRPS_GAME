@@ -634,6 +634,50 @@
     setupReels()
     requestAnimationFrame(animateReels)
 
+    // Add-to-home-screen prompt. Chrome/Edge/Android use the install event;
+    // iPhone/iPad (Safari) get a one-line hint instead. Dismissal is remembered.
+    ;(() => {
+        const banner = document.querySelector('.install-banner')
+        if (!banner) return
+        const KEY = 'brps-install-dismissed'
+        const read = () => { try { return localStorage.getItem(KEY) === '1' } catch (e) { return false } }
+        const remember = () => { try { localStorage.setItem(KEY, '1') } catch (e) {} }
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+        if (standalone || read()) return
+
+        const text = banner.querySelector('.install-text')
+        const installBtn = banner.querySelector('.install-yes')
+        const laterBtn = banner.querySelector('.install-no')
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        let deferred = null
+
+        const show = () => banner.classList.remove('hidden')
+        const hide = () => banner.classList.add('hidden')
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault()
+            deferred = e
+            show()
+        })
+
+        if (isIOS) {
+            text.textContent = 'Install BRPS: tap Share, then Add to Home Screen.'
+            installBtn.classList.add('hidden')
+            show()
+        }
+
+        installBtn.addEventListener('click', async () => {
+            if (!deferred) return
+            deferred.prompt()
+            try { await deferred.userChoice } catch (e) {}
+            deferred = null
+            remember()
+            hide()
+        })
+        laterBtn.addEventListener('click', () => { remember(); hide() })
+        window.addEventListener('appinstalled', () => { remember(); hide() })
+    })()
+
     // Offline support (the page works without a connection once loaded).
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
